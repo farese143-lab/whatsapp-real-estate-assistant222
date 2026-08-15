@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>لوحة تحكم المساعد العقاري</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Cairo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --navy: #10192F;
+    --navy-soft: #1B2740;
+    --paper: #EEF0F2;
+    --card: #FFFFFF;
+    --ink: #171E2C;
+    --ink-soft: #5B6472;
+    --brass: #B98A2E;
+    --brass-soft: #EADDBC;
+    --line: #DBDEE3;
+    --success: #3E7D5C;
+    --success-bg: #E4F1EA;
+    --danger: #B24638;
+    --danger-bg: #FBE9E6;
+    --radius: 10px;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Cairo', sans-serif;
+  }
+  h1,h2,h3,.brand,.stat-num{
+    font-family: 'El Messiri', serif;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; direction: ltr; unicode-bidi: bidi-override; }
+
+  /* ---------- شاشة الدخول ---------- */
+  #login-screen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:
+      linear-gradient(var(--navy), var(--navy)),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 40px);
+  }
+  .login-card{
+    background: var(--card); padding:40px 36px; border-radius: var(--radius);
+    width: 320px; text-align:center; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+  }
+  .login-card .eyebrow{
+    color: var(--brass); letter-spacing:.08em; font-size:12px; font-weight:700;
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .login-card h1{ font-size:22px; margin:0 0 22px; color:var(--navy); }
+  .login-card input{
+    width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:8px;
+    font-family:'Cairo',sans-serif; font-size:14px; margin-bottom:14px; background:var(--paper);
+  }
+  .login-card button{ width:100%; }
+  .login-error{ color:var(--danger); font-size:13px; min-height:18px; margin-bottom:6px; }
+
+  /* ---------- الهيكل العام ---------- */
+  #app{ display:none; min-height:100vh; grid-template-columns: 240px 1fr; }
+  #app.visible{ display:grid; }
+
+  aside{
+    background: var(--navy); color:#fff; padding:26px 20px;
+    display:flex; flex-direction:column; gap:28px;
+  }
+  .brand{ font-size:19px; line-height:1.3; }
+  .brand span{ display:block; font-family:'Cairo',sans-serif; font-size:11px; color:#9AA6BE; font-weight:400; margin-top:4px; }
+  nav{ display:flex; flex-direction:column; gap:4px; }
+  nav button{
+    all:unset; cursor:pointer; padding:11px 14px; border-radius:8px; font-size:14.5px;
+    color:#C7CEDD; display:flex; align-items:center; gap:10px; transition: background .15s, color .15s;
+  }
+  nav button:hover{ background: var(--navy-soft); color:#fff; }
+  nav button.active{ background: var(--brass); color:#1B1300; font-weight:700; }
+  .side-foot{ margin-top:auto; font-size:12px; color:#7C88A3; border-top:1px solid rgba(255,255,255,0.08); padding-top:14px; }
+
+  main{ padding: 32px 40px; overflow-x:hidden; }
+  .page{ display:none; }
+  .page.active{ display:block; }
+
+  .page-head{ display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:14px; }
+  .page-head h1{ font-size:24px; margin:0 0 4px; color:var(--navy); }
+  .page-head p{ margin:0; color:var(--ink-soft); font-size:13.5px; }
+
+  /* أزرار */
+  button.primary{
+    background: var(--brass); color:#1B1300; border:none; font-weight:700;
+    padding:11px 20px; border-radius:8px; cursor:pointer; font-family:'Cairo',sans-serif; font-size:14px;
+    transition: filter .15s;
+  }
+  button.primary:hover{ filter: brightness(1.07); }
+  button.ghost{
+    background:transparent; border:1px solid var(--line); color:var(--ink);
+    padding:9px 16px; border-radius:8px; cursor:pointer; font-family:'Cairo',sans-serif; font-size:13.5px;
+  }
+  button.ghost:hover{ border-color: var(--brass); color: var(--brass); }
+
+  /* إحصائيات */
+  .stats{ display:flex; gap:16px; margin-bottom:26px; flex-wrap:wrap; }
+  .stat{
+    background: var(--card); border:1px solid var(--line); border-radius: var(--radius);
+    padding:16px 20px; min-width:150px; flex:1;
+  }
+  .stat .stat-label{ font-size:12px; color:var(--ink-soft); margin-bottom:6px; }
+  .stat .stat-num{ font-size:26px; color:var(--navy); }
+
+  /* فلاتر */
+  .filters{ display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .filters select, .filters input{
+    padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card);
+    font-family:'Cairo',sans-serif; font-size:13.5px; color:var(--ink);
+  }
+
+  /* بطاقات العقارات */
+  .grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(270px,1fr)); gap:16px; }
+  .prop-card{
+    background: var(--card); border:1px solid var(--line); border-radius: var(--radius);
+    padding:18px; position:relative; transition: box-shadow .15s, transform .15s;
+  }
+  .prop-card:hover{ box-shadow: 0 10px 24px rgba(16,25,47,0.08); transform: translateY(-2px); }
+  .prop-type{
+    display:inline-block; font-size:11px; font-weight:700; color:var(--brass);
+    border:1px solid var(--brass-soft); background:#FBF6EA; padding:3px 10px; border-radius:20px; margin-bottom:10px;
+  }
+  .prop-card h3{ font-size:16.5px; margin:0 0 8px; color:var(--navy); }
+  .prop-meta{ font-size:13px; color:var(--ink-soft); margin-bottom:12px; }
+  .prop-specs{
+    display:flex; justify-content:space-between; border-top:1px dashed var(--line);
+    padding-top:10px; margin-bottom:12px; font-size:12.5px; color:var(--ink-soft);
+  }
+  .prop-specs b{ display:block; color:var(--ink); font-size:14px; }
+  .prop-price{ font-size:19px; color:var(--navy); margin-bottom:12px; }
+  .status-pill{ font-size:11px; padding:3px 10px; border-radius:20px; font-weight:700; }
+  .status-متاح{ background: var(--success-bg); color: var(--success); }
+  .status-محجوز{ background:#FDF3E0; color:#946A11; }
+  .status-مباع{ background: var(--danger-bg); color: var(--danger); }
+  .card-actions{ display:flex; gap:8px; margin-top:10px; }
+  .card-actions button{ flex:1; padding:7px; font-size:12.5px; }
+
+  /* جدول العملاء */
+  table{ width:100%; border-collapse:collapse; background:var(--card); border-radius:var(--radius); overflow:hidden; border:1px solid var(--line); }
+  th,td{ padding:12px 16px; text-align:right; font-size:13.5px; border-bottom:1px solid var(--line); }
+  th{ background:var(--navy); color:#fff; font-weight:600; font-size:12.5px; }
+  tr:last-child td{ border-bottom:none; }
+  .empty-state{ text-align:center; padding:60px 20px; color:var(--ink-soft); }
+  .empty-state .glyph{ font-size:34px; margin-bottom:10px; }
+
+  /* نافذة الإضافة/التعديل */
+  .overlay{
+    display:none; position:fixed; inset:0; background:rgba(16,25,47,0.55);
+    align-items:center; justify-content:center; z-index:50;
+  }
+  .overlay.visible{ display:flex; }
+  .modal{
+    background:var(--card); width:520px; max-width:92vw; max-height:88vh; overflow-y:auto;
+    border-radius:var(--radius); padding:28px; box-shadow:0 24px 60px rgba(0,0,0,0.3);
+  }
+  .modal h2{ margin:0 0 20px; font-size:19px; color:var(--navy); }
+  .form-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .form-row.full{ grid-template-columns:1fr; }
+  label{ display:block; font-size:12.5px; color:var(--ink-soft); margin-bottom:5px; }
+  input, select, textarea{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:7px;
+    font-family:'Cairo',sans-serif; font-size:13.5px; background:var(--paper); color:var(--ink);
+  }
+  textarea{ resize:vertical; min-height:70px; }
+  .modal-actions{ display:flex; gap:10px; margin-top:18px; justify-content:flex-end; }
+</style>
+</head>
+<body>
+
+<!-- ===== شاشة تسجيل الدخول ===== -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="eyebrow">لوحة التحكم</div>
+    <h1>المساعد العقاري</h1>
+    <input id="password-input" type="password" placeholder="كلمة سر لوحة التحكم" />
+    <div class="login-error" id="login-error"></div>
+    <button class="primary" onclick="login()">دخول</button>
+  </div>
+</div>
+
+<!-- ===== التطبيق ===== -->
+<div id="app">
+  <aside>
+    <div class="brand">لوحة العقارات<span>إدارة بيانات المساعد الذكي</span></div>
+    <nav>
+      <button class="nav-btn active" data-page="properties-page" onclick="showPage('properties-page', this)">🏠 العقارات</button>
+      <button class="nav-btn" data-page="leads-page" onclick="showPage('leads-page', this)">👤 العملاء المحتملون</button>
+    </nav>
+    <div class="side-foot">متصل بقاعدة بيانات المساعد على واتساب مباشرة.</div>
+  </aside>
+
+  <main>
+    <!-- صفحة العقارات -->
+    <section class="page active" id="properties-page">
+      <div class="page-head">
+        <div>
+          <h1>العقارات</h1>
+          <p>كل عقار تضيفه هنا يصير متاح فوراً للمساعد الذكي على واتساب.</p>
+        </div>
+        <button class="primary" onclick="openPropertyModal()">+ إضافة عقار</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-label">إجمالي العقارات</div><div class="stat-num" id="stat-total">0</div></div>
+        <div class="stat"><div class="stat-label">متاح</div><div class="stat-num" id="stat-available">0</div></div>
+        <div class="stat"><div class="stat-label">محجوز</div><div class="stat-num" id="stat-reserved">0</div></div>
+        <div class="stat"><div class="stat-label">مباع</div><div class="stat-num" id="stat-sold">0</div></div>
+      </div>
+
+      <div class="filters">
+        <select id="filter-type" onchange="loadProperties()">
+          <option value="">كل الأنواع</option>
+          <option value="ارض">أرض</option>
+          <option value="شقة">شقة</option>
+          <option value="فيلا">فيلا</option>
+          <option value="بيت">بيت</option>
+          <option value="تجاري">تجاري</option>
+        </select>
+        <select id="filter-status" onchange="loadProperties()">
+          <option value="">كل الحالات</option>
+          <option value="متاح">متاح</option>
+          <option value="محجوز">محجوز</option>
+          <option value="مباع">مباع</option>
+        </select>
+        <input id="filter-city" placeholder="ابحث بالمدينة/الحي..." oninput="loadProperties()" />
+      </div>
+
+      <div class="grid" id="properties-grid"></div>
+    </section>
+
+    <!-- صفحة العملاء المحتملين -->
+    <section class="page" id="leads-page">
+      <div class="page-head">
+        <div>
+          <h1>العملاء المحتملون</h1>
+          <p>بيانات محفوظة تلقائياً من محادثات المساعد على واتساب.</p>
+        </div>
+      </div>
+      <div id="leads-container"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ===== نافذة إضافة/تعديل عقار ===== -->
+<div class="overlay" id="property-overlay">
+  <div class="modal">
+    <h2 id="modal-title">إضافة عقار جديد</h2>
+    <input type="hidden" id="prop-id" />
+    <div class="form-row">
+      <div>
+        <label>نوع العقار *</label>
+        <select id="prop-type">
+          <option value="ارض">أرض</option>
+          <option value="شقة">شقة</option>
+          <option value="فيلا">فيلا</option>
+          <option value="بيت">بيت</option>
+          <option value="تجاري">تجاري</option>
+        </select>
+      </div>
+      <div>
+        <label>الحالة</label>
+        <select id="prop-status">
+          <option value="متاح">متاح</option>
+          <option value="محجوز">محجوز</option>
+          <option value="مباع">مباع</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row full">
+      <div>
+        <label>عنوان مختصر *</label>
+        <input id="prop-title" placeholder="مثال: شقة فاخرة إطلالة بحرية" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div><label>المدينة</label><input id="prop-city" /></div>
+      <div><label>الحي</label><input id="prop-district" /></div>
+    </div>
+    <div class="form-row">
+      <div><label>السعر</label><input id="prop-price" type="number" /></div>
+      <div><label>المساحة (م²)</label><input id="prop-area" type="number" /></div>
+    </div>
+    <div class="form-row">
+      <div><label>عدد الغرف</label><input id="prop-rooms" type="number" /></div>
+    </div>
+    <div class="form-row full">
+      <div><label>وصف إضافي</label><textarea id="prop-description"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closePropertyModal()">إلغاء</button>
+      <button class="primary" onclick="saveProperty()">حفظ العقار</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let ADMIN_PASSWORD = sessionStorage.getItem('admin_password') || '';
+
+  function login(){
+    const val = document.getElementById('password-input').value.trim();
+    if(!val){ return; }
+    ADMIN_PASSWORD = val;
+    fetch('/api/admin/properties', { headers: { 'x-admin-password': ADMIN_PASSWORD } })
+      .then(r => {
+        if(r.status === 401){
+          document.getElementById('login-error').textContent = 'كلمة السر غير صحيحة';
+          return;
+        }
+        sessionStorage.setItem('admin_password', ADMIN_PASSWORD);
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app').classList.add('visible');
+        loadProperties();
+        loadLeads();
+      });
+  }
+  if(ADMIN_PASSWORD){ login(); document.getElementById('password-input').value = ADMIN_PASSWORD; }
+
+  function authHeaders(extra){
+    return Object.assign({ 'x-admin-password': ADMIN_PASSWORD }, extra || {});
+  }
+
+  function showPage(pageId, btn){
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // ---------- العقارات ----------
+  async function loadProperties(){
+    const type = document.getElementById('filter-type').value;
+    const status = document.getElementById('filter-status').value;
+    const city = document.getElementById('filter-city').value;
+    const params = new URLSearchParams();
+    if(type) params.set('type', type);
+    if(status) params.set('status', status);
+    if(city) params.set('city', city);
+
+    const res = await fetch('/api/admin/properties?' + params.toString(), { headers: authHeaders() });
+    const data = await res.json();
+    renderProperties(data);
+    renderStats(data);
+  }
+
+  function renderStats(all){
+    document.getElementById('stat-total').textContent = all.length;
+    document.getElementById('stat-available').textContent = all.filter(p=>p.status==='متاح').length;
+    document.getElementById('stat-reserved').textContent = all.filter(p=>p.status==='محجوز').length;
+    document.getElementById('stat-sold').textContent = all.filter(p=>p.status==='مباع').length;
+  }
+
+  function renderProperties(list){
+    const grid = document.getElementById('properties-grid');
+    if(list.length === 0){
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="glyph">🏗️</div>لا توجد عقارات مطابقة بعد. أضف أول عقار من الزر بالأعلى.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(p => `
+      <div class="prop-card">
+        <span class="status-pill status-${p.status}">${p.status}</span>
+        <div class="prop-type" style="margin-top:10px">${p.type}</div>
+        <h3>${escapeHtml(p.title)}</h3>
+        <div class="prop-meta">${escapeHtml(p.city||'')}${p.district ? ' · ' + escapeHtml(p.district) : ''}</div>
+        <div class="prop-specs">
+          <div>المساحة<b class="mono">${p.area ? p.area + ' م²' : '—'}</b></div>
+          <div>الغرف<b class="mono">${p.rooms ?? '—'}</b></div>
+        </div>
+        <div class="prop-price mono">${p.price ? Number(p.price).toLocaleString('en-US') + ' ريال' : 'السعر عند الطلب'}</div>
+        <div class="card-actions">
+          <button class="ghost" onclick='editProperty(${JSON.stringify(p)})'>تعديل</button>
+          <button class="ghost" onclick="removeProperty(${p.id})">حذف</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openPropertyModal(){
+    document.getElementById('modal-title').textContent = 'إضافة عقار جديد';
+    ['prop-id','prop-title','prop-city','prop-district','prop-price','prop-area','prop-rooms','prop-description']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('prop-type').value = 'شقة';
+    document.getElementById('prop-status').value = 'متاح';
+    document.getElementById('property-overlay').classList.add('visible');
+  }
+  function closePropertyModal(){
+    document.getElementById('property-overlay').classList.remove('visible');
+  }
+  function editProperty(p){
+    document.getElementById('modal-title').textContent = 'تعديل العقار';
+    document.getElementById('prop-id').value = p.id;
+    document.getElementById('prop-type').value = p.type;
+    document.getElementById('prop-status').value = p.status;
+    document.getElementById('prop-title').value = p.title || '';
+    document.getElementById('prop-city').value = p.city || '';
+    document.getElementById('prop-district').value = p.district || '';
+    document.getElementById('prop-price').value = p.price || '';
+    document.getElementById('prop-area').value = p.area || '';
+    document.getElementById('prop-rooms').value = p.rooms || '';
+    document.getElementById('prop-description').value = p.description || '';
+    document.getElementById('property-overlay').classList.add('visible');
+  }
+
+  async function saveProperty(){
+    const id = document.getElementById('prop-id').value;
+    const payload = {
+      type: document.getElementById('prop-type').value,
+      status: document.getElementById('prop-status').value,
+      title: document.getElementById('prop-title').value.trim(),
+      city: document.getElementById('prop-city').value.trim(),
+      district: document.getElementById('prop-district').value.trim(),
+      price: parseFloat(document.getElementById('prop-price').value) || null,
+      area: parseFloat(document.getElementById('prop-area').value) || null,
+      rooms: parseInt(document.getElementById('prop-rooms').value) || null,
+      description: document.getElementById('prop-description').value.trim(),
+    };
+    if(!payload.title){ alert('العنوان مطلوب'); return; }
+
+    if(id){
+      await fetch('/api/admin/properties/' + id, { method:'PUT', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload) });
+    } else {
+      await fetch('/api/admin/properties', { method:'POST', headers: authHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload) });
+    }
+    closePropertyModal();
+    loadProperties();
+  }
+
+  async function removeProperty(id){
+    if(!confirm('هل تريد حذف هذا العقار؟')) return;
+    await fetch('/api/admin/properties/' + id, { method:'DELETE', headers: authHeaders() });
+    loadProperties();
+  }
+
+  // ---------- العملاء المحتملون ----------
+  async function loadLeads(){
+    const res = await fetch('/api/admin/leads', { headers: authHeaders() });
+    const leads = await res.json();
+    const container = document.getElementById('leads-container');
+    if(leads.length === 0){
+      container.innerHTML = '<div class="empty-state"><div class="glyph">👥</div>ما فيه عملاء محتملون بعد. راح يظهرون هنا تلقائياً بعد أول محادثة واتساب.</div>';
+      return;
+    }
+    container.innerHTML = `
+      <table>
+        <thead><tr><th>الاسم</th><th>الجوال</th><th>مهتم بـ</th><th>الميزانية</th><th>المدينة</th><th>آخر تحديث</th></tr></thead>
+        <tbody>
+          ${leads.map(l => `
+            <tr>
+              <td>${escapeHtml(l.name || '—')}</td>
+              <td class="mono">${escapeHtml(l.phone)}</td>
+              <td>${escapeHtml(l.interest_type || '—')}</td>
+              <td class="mono">${l.budget ? Number(l.budget).toLocaleString('en-US') : '—'}</td>
+              <td>${escapeHtml(l.city || '—')}</td>
+              <td class="mono">${l.updated_at || ''}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+</script>
+</body>
+</html>
